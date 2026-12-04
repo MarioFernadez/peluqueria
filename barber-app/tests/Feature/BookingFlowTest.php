@@ -62,6 +62,7 @@ class BookingFlowTest extends TestCase
             'barber_id'        => $barber->id,
             'service_id'       => $service->id,
             'customer_name'    => 'Carlos Cliente',
+            'customer_ci'      => '4567890',
             'customer_phone'   => '1234567890',
             'appointment_date' => date('Y-m-d', strtotime('+1 day')),
             'appointment_time' => '10:00',
@@ -75,9 +76,56 @@ class BookingFlowTest extends TestCase
         
         $this->assertDatabaseHas('appointments', [
             'customer_name' => 'Carlos Cliente',
+            'customer_ci'   => '4567890',
             'barber_id'     => $barber->id,
             'service_id'    => $service->id,
         ]);
+    }
+
+    public function test_booking_requires_customer_name_and_ci(): void
+    {
+        $barber = Barber::create([
+            'name' => 'Jane Doe',
+            'specialties' => ['Fade'],
+            'working_days' => ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
+            'start_time' => '09:00',
+            'end_time' => '18:00',
+            'is_active' => true,
+        ]);
+
+        $service = Service::create([
+            'name' => 'Fade',
+            'category' => 'Corte',
+            'price' => 2000,
+            'duration_min' => 45,
+            'is_active' => true,
+        ]);
+
+        $baseData = [
+            'barber_id'        => $barber->id,
+            'service_id'       => $service->id,
+            'appointment_date' => date('Y-m-d', strtotime('+1 day')),
+            'appointment_time' => '10:00',
+        ];
+
+        // Sin nombre ni CI
+        $this->postJson('/api/booking/store', $baseData)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['customer_name', 'customer_ci']);
+
+        // Con nombre pero sin CI
+        $this->postJson('/api/booking/store', array_merge($baseData, [
+            'customer_name' => 'Carlos Cliente',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['customer_ci']);
+
+        // Con CI pero sin nombre
+        $this->postJson('/api/booking/store', array_merge($baseData, [
+            'customer_ci' => '4567890',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['customer_name']);
     }
 
     public function test_can_cancel_a_booking(): void

@@ -70,6 +70,9 @@
                 @else
                     <span style="color:var(--muted);">{{ $appt->customer_name }}</span>
                 @endif
+                @if($appt->customer_ci)
+                    <div style="font-size:0.75rem; color:var(--muted);">CI: {{ $appt->customer_ci }}</div>
+                @endif
             </td>
             <td>
                 @php $phone = $appt->client ? $appt->client->phone : $appt->customer_phone; @endphp

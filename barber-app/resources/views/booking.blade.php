@@ -657,9 +657,16 @@
                     </div>
 
                     <!-- Nombre -->
-                    <label class="field-label">Tu nombre completo</label>
+                    <label class="field-label">Tu nombre completo <span style="color:#dc2626;">*</span></label>
                     <div class="field-wrap">
-                        <input class="field-input" type="text" x-model="customerName" placeholder="Ej: Juan García">
+                        <input class="field-input" type="text" x-model="customerName" placeholder="Ej: Juan García" required>
+                    </div>
+
+                    <!-- Cédula de Identidad (CI) -->
+                    <label class="field-label">Cédula de Identidad (CI) <span style="color:#dc2626;">*</span></label>
+                    <div class="field-wrap">
+                        <span class="field-icon">🪪</span>
+                        <input class="field-input has-icon" type="text" x-model="customerCi" placeholder="Ej: 4.567.890" required>
                     </div>
 
                     <!-- Teléfono -->
@@ -669,7 +676,7 @@
                         <input class="field-input has-icon" type="tel" x-model="customerPhone" placeholder="+595 9XX XXX XXX">
                     </div>
 
-                    <button class="btn-confirm" :disabled="isSubmitting || !customerName" @click="submitBooking()">
+                    <button class="btn-confirm" :disabled="isSubmitting || !customerName.trim() || !customerCi.trim()" @click="submitBooking()">
                         <span x-show="!isSubmitting">✅ Confirmar turno</span>
                         <span x-show="isSubmitting">Procesando…</span>
                     </button>
@@ -687,6 +694,7 @@
 
                     <div class="confirm-card" style="text-align:left; margin-bottom:1.25rem;">
                         <div class="c-row"><span class="c-key">Cliente</span><span class="c-val" x-text="customerName"></span></div>
+                        <div class="c-row"><span class="c-key">CI</span><span class="c-val" x-text="customerCi"></span></div>
                         <div class="c-row"><span class="c-key">Servicio</span><span class="c-val" x-text="getServiceName()"></span></div>
                         <div class="c-row"><span class="c-key">Barbero</span><span class="c-val" x-text="getBarberName()"></span></div>
                         <div class="c-row" style="border-bottom:none;"><span class="c-key">Fecha y hora</span><span class="c-val" x-text="formatDate(selectedDate)+' · '+selectedTime"></span></div>
@@ -801,6 +809,7 @@
             return {
                 step: 1,
                 customerName: '',
+                customerCi: '',
                 customerPhone: '',
                 selectedBarberId: null,
                 selectedServiceId: null,
@@ -1017,12 +1026,13 @@
                 buildWaLink() {
                     const num = window.WA_NUMBER || '595000000000';
                     const name = this.customerName || 'un cliente';
+                    const ci   = this.customerCi ? ` (CI: ${this.customerCi.trim()})` : '';
                     const svc  = this.getServiceName();
                     const barb = this.getBarberName();
                     const date = this.formatDate(this.selectedDate);
                     const time = this.selectedTime;
                     const biz  = window.BUSINESS_NAME || 'la barbería';
-                    const msg  = `Hola! Soy ${name}. Acabo de reservar un turno en ${biz} — ${svc} con ${barb} para el ${date} a las ${time} hs.`;
+                    const msg  = `Hola! Soy ${name}${ci}. Acabo de reservar un turno en ${biz} — ${svc} con ${barb} para el ${date} a las ${time} hs.`;
                     return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
                 },
 
@@ -1114,7 +1124,10 @@
 
                 async submitBooking() {
                     if (this.isSubmitting) return;
-                    if (!this.customerName.trim()) return;
+                    if (!this.customerName.trim() || !this.customerCi.trim()) {
+                        this.showToast('⚠️ Por favor completá tu nombre completo y tu CI.');
+                        return;
+                    }
                     this.isSubmitting = true;
                     try {
                         const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -1122,7 +1135,8 @@
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
                             body: JSON.stringify({
-                                customer_name: this.customerName,
+                                customer_name: this.customerName.trim(),
+                                customer_ci: this.customerCi.trim(),
                                 customer_phone: this.customerPhone,
                                 barber_id: this.selectedBarberId,
                                 service_id: this.selectedServiceId,
@@ -1142,7 +1156,8 @@
                                 time:           this.selectedTime,
                                 barber:         this.getBarberName(),
                                 service:        this.getServiceName(),
-                                customer_name:  this.customerName,
+                                customer_name:  this.customerName.trim(),
+                                customer_ci:    this.customerCi.trim(),
                             };
                             this.myBookings.push(booking);
                             localStorage.setItem('athenea_bookings', JSON.stringify(this.myBookings));
@@ -1156,6 +1171,10 @@
                         } else {
                             const errorMsg = result.message || 'No se pudo reservar el turno. Por favor elegí otro horario disponible.';
                             this.showToast('⚠️ ' + errorMsg);
+                            // Si es un error de validación de datos del cliente, quedarse en el paso 4
+                            if (res.status === 422 && result.errors && (result.errors.customer_name || result.errors.customer_ci)) {
+                                return;
+                            }
                             // Si el turno fue ocupado por otra persona o no está disponible, volver al paso 3 y recargar horarios
                             this.step = 3;
                             this.selectedTime = '';
@@ -1201,7 +1220,7 @@
                 },
 
                 resetFlow() {
-                    this.step = 1; this.customerName = ''; this.customerPhone = '';
+                    this.step = 1; this.customerName = ''; this.customerCi = ''; this.customerPhone = '';
                     this.selectedBarberId = null; this.selectedServiceId = null;
                     this.selectedDate = ''; this.selectedTime = '';
                     this.totalPrice = 0; this.appointmentId = null; this.availableTimes = [];

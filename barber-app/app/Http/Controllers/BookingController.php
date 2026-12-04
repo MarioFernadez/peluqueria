@@ -266,6 +266,7 @@ class BookingController extends Controller
     {
         $validated = $request->validate([
             'customer_name' => 'required|string|max:255',
+            'customer_ci' => 'required|string|max:50',
             'customer_phone' => 'nullable|string|max:50',
             'barber_id' => 'required|exists:barbers,id',
             'service_id' => 'required|exists:services,id',
@@ -324,6 +325,7 @@ class BookingController extends Controller
 
                 return Appointment::create([
                     'customer_name' => trim($validated['customer_name']),
+                    'customer_ci' => trim($validated['customer_ci']),
                     'customer_phone' => $validated['customer_phone'] ?? null,
                     'barber_id' => $barber->id,
                     'service_id' => $service->id,

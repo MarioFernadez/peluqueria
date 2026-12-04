@@ -225,7 +225,12 @@
                                 @endif
                             </div>
                             <div>
-                                <div class="apt-name">{{ $apt->client ? $apt->client->name : ($apt->customer_name ?? 'Cliente') }}</div>
+                                <div class="apt-name">
+                                    {{ $apt->client ? $apt->client->name : ($apt->customer_name ?? 'Cliente') }}
+                                    @if($apt->customer_ci)
+                                        <span style="font-size:0.75rem; font-weight:400; color:var(--muted);">· CI: {{ $apt->customer_ci }}</span>
+                                    @endif
+                                </div>
                                 <div class="apt-meta">
                                     {{ $apt->service ? $apt->service->name : 'Servicio' }}
                                     @if($phone)

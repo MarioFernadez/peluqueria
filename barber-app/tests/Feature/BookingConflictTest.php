@@ -54,6 +54,7 @@ class BookingConflictTest extends TestCase
         // Primer turno: debe crearse exitosamente
         $res1 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Juan Perez',
+            'customer_ci'      => '1111111',
             'customer_phone'   => '0981111111',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
@@ -65,12 +66,14 @@ class BookingConflictTest extends TestCase
         $res1->assertJson(['success' => true]);
         $this->assertDatabaseHas('appointments', [
             'customer_name'    => 'Juan Perez',
+            'customer_ci'      => '1111111',
             'appointment_time' => $time,
         ]);
 
         // Segundo turno: mismo barbero, misma fecha, misma hora -> DEBE FALLAR con 409
         $res2 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Pedro Gomez',
+            'customer_ci'      => '2222222',
             'customer_phone'   => '0982222222',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
@@ -92,6 +95,7 @@ class BookingConflictTest extends TestCase
         // Reservar un servicio de 60 minutos a las 14:00 (ocupa de 14:00 a 15:00)
         $res1 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Carlos Lopez',
+            'customer_ci'      => '3333333',
             'customer_phone'   => '0983333333',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service60->id,
@@ -104,6 +108,7 @@ class BookingConflictTest extends TestCase
         // Intentar reservar un servicio de 30 minutos a las 14:30 (dentro del rango 14:00-15:00) -> DEBE RECHAZARSE
         $res2 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Maria Ramos',
+            'customer_ci'      => '4444444',
             'customer_phone'   => '0984444444',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
@@ -122,6 +127,7 @@ class BookingConflictTest extends TestCase
         // Turno de 14:00 a 14:30
         $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente 1',
+            'customer_ci'      => '1000001',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -131,6 +137,7 @@ class BookingConflictTest extends TestCase
         // Turno contiguo a las 14:30 -> DEBE PERMITIRSE
         $res = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente 2',
+            'customer_ci'      => '1000002',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -149,6 +156,7 @@ class BookingConflictTest extends TestCase
         // Reservar
         $res1 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente Que Cancela',
+            'customer_ci'      => '1000003',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -166,6 +174,7 @@ class BookingConflictTest extends TestCase
         // Nuevo cliente intenta reservar el mismo horario liberado -> DEBE PERMITIRSE
         $res2 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Nuevo Cliente',
+            'customer_ci'      => '1000004',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -184,6 +193,7 @@ class BookingConflictTest extends TestCase
         // Reservar
         $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente Existente',
+            'customer_ci'      => '1000005',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -209,6 +219,7 @@ class BookingConflictTest extends TestCase
         // Turno existente de 30 min a las 10:30 (10:30 - 11:00)
         $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente Corto',
+            'customer_ci'      => '1000006',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -218,6 +229,7 @@ class BookingConflictTest extends TestCase
         // Intento de reservar turno de 60 min a las 10:00 (10:00 - 11:00) -> choca con el de las 10:30 -> RECHAZADO
         $res = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente Largo',
+            'customer_ci'      => '1000007',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service60->id,
             'appointment_date' => $tomorrow,
@@ -240,6 +252,7 @@ class BookingConflictTest extends TestCase
 
         $res = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente Feriado',
+            'customer_ci'      => '1000008',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -256,6 +269,7 @@ class BookingConflictTest extends TestCase
 
         $res = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Viajero del Tiempo',
+            'customer_ci'      => '1000009',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $yesterday,
@@ -273,6 +287,7 @@ class BookingConflictTest extends TestCase
         // El barbero trabaja de 08:00 a 20:00. Intentar agendar a las 21:00
         $res = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente Nocturno',
+            'customer_ci'      => '1000010',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
             'appointment_date' => $tomorrow,
@@ -322,6 +337,7 @@ class BookingConflictTest extends TestCase
         // 2. Si Cliente B de todas formas intenta reservar para las 17:00 -> DEBE SER RECHAZADO con 409
         $storeRes = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Cliente B (Hoy 7hs)',
+            'customer_ci'      => '1000011',
             'customer_phone'   => '0982222222',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
