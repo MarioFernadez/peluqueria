@@ -526,10 +526,6 @@
                                 </div>
                                 <div class="card-right">
                                     <div class="card-price" x-text="'Gs. ' + Number(svc.price).toLocaleString('es-PY')"></div>
-                                    <div class="card-pts">
-                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
-                                        <span x-text="Math.round(svc.price / 4000) + ' pts'"></span>
-                                    </div>
                                 </div>
                             </button>
                         </template>
@@ -619,13 +615,7 @@
                         </div>
                         <div class="c-row">
                             <span class="c-key">Servicio</span>
-                            <div style="text-align:right; max-width:58%;">
-                                <div class="c-val" style="max-width:none;" x-text="getServiceName()"></div>
-                                <div class="c-pts">
-                                    <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
-                                    <span x-text="Math.round(totalPrice/4000)+' puntos'"></span>
-                                </div>
-                            </div>
+                            <span class="c-val" x-text="getServiceName()"></span>
                         </div>
                         <div class="c-row">
                             <span class="c-key">Fecha</span>
@@ -745,10 +735,6 @@
                         <span style="color:var(--muted);">Servicio</span>
                         <div style="text-align:right; max-width:60%;">
                             <div style="font-weight:600;" x-text="selectedServiceId ? getServiceName() : '—'"></div>
-                            <div class="c-pts" x-show="selectedServiceId">
-                                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
-                                <span x-text="Math.round(totalPrice/4000)+' pts'"></span>
-                            </div>
                         </div>
                     </div>
                     <div style="display:flex; justify-content:space-between; font-size:0.85rem;" x-show="selectedDate">
