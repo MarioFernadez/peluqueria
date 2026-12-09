@@ -666,7 +666,10 @@
                     <label class="field-label">Cédula de Identidad (CI) <span style="color:#dc2626;">*</span></label>
                     <div class="field-wrap">
                         <span class="field-icon">🪪</span>
-                        <input class="field-input has-icon" type="text" x-model="customerCi" placeholder="Ej: 4.567.890" required>
+                        <input class="field-input has-icon" type="text" inputmode="numeric" x-model="customerCi" @input="customerCi = customerCi.replace(/[^0-9.\-\s]/g, '')" maxlength="12" placeholder="Ej: 4.567.890" required>
+                        <div x-show="customerCi.trim().length > 0 && !isValidCi()" style="color:#dc2626; font-size:0.75rem; margin-top:0.35rem;">
+                            Ingresá un número de CI válido (entre 6 y 8 dígitos).
+                        </div>
                     </div>
 
                     <!-- Teléfono -->
@@ -676,7 +679,7 @@
                         <input class="field-input has-icon" type="tel" x-model="customerPhone" placeholder="+595 9XX XXX XXX">
                     </div>
 
-                    <button class="btn-confirm" :disabled="isSubmitting || !customerName.trim() || !customerCi.trim()" @click="submitBooking()">
+                    <button class="btn-confirm" :disabled="isSubmitting || !customerName.trim() || !isValidCi()" @click="submitBooking()">
                         <span x-show="!isSubmitting">✅ Confirmar turno</span>
                         <span x-show="isSubmitting">Procesando…</span>
                     </button>
@@ -1122,10 +1125,18 @@
                     container.innerHTML = html;
                 },
 
+                isValidCi() {
+                    const digits = (this.customerCi || '').replace(/[\.\s\-]/g, '');
+                    if (!/^\d{6,8}$/.test(digits)) return false;
+                    if (/^(\d)\1+$/.test(digits)) return false;
+                    if (['123456', '1234567', '12345678', '654321', '7654321', '87654321'].includes(digits)) return false;
+                    return true;
+                },
+
                 async submitBooking() {
                     if (this.isSubmitting) return;
-                    if (!this.customerName.trim() || !this.customerCi.trim()) {
-                        this.showToast('⚠️ Por favor completá tu nombre completo y tu CI.');
+                    if (!this.customerName.trim() || !this.isValidCi()) {
+                        this.showToast('⚠️ Por favor completá tu nombre completo y un número de CI válido (6 a 8 dígitos).');
                         return;
                     }
                     this.isSubmitting = true;

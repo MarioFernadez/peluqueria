@@ -80,31 +80,37 @@ class BookingController extends Controller
         // Pre-calculate day name in Spanish and English (with and without accents)
         $dayOfWeekEng = strtolower(Carbon::parse($date)->englishDayOfWeek);
         $dayOfWeekEsp = match ($dayOfWeekEng) {
-            'monday'    => 'lunes',
-            'tuesday'   => 'martes',
+            'monday' => 'lunes',
+            'tuesday' => 'martes',
             'wednesday' => 'miercoles',
-            'thursday'  => 'jueves',
-            'friday'    => 'viernes',
-            'saturday'  => 'sabado',
-            'sunday'    => 'domingo',
-            default     => '',
+            'thursday' => 'jueves',
+            'friday' => 'viernes',
+            'saturday' => 'sabado',
+            'sunday' => 'domingo',
+            default => '',
         };
 
         $complexSchedule = $barber->complex_schedule ?? null;
-        $blockedWeekly   = $barber->blocked_weekly_slots ?? [];
-        $blockedForDay   = $blockedWeekly[$dayOfWeekEng] ?? [];
+        $blockedWeekly = $barber->blocked_weekly_slots ?? [];
+        $blockedForDay = $blockedWeekly[$dayOfWeekEng] ?? [];
 
         // Verificar si el barbero trabaja este día según working_days
         // Normalizamos tildes para comparar "miércoles" == "miercoles", etc.
         $normalizeDay = fn(string $d): string => mb_strtolower(str_replace(
-            ['á','é','í','ó','ú','ü'],
-            ['a','e','i','o','u','u'],
+            ['á', 'é', 'í', 'ó', 'ú', 'ü'],
+            ['a', 'e', 'i', 'o', 'u', 'u'],
             $d
         ));
         // Mapa de abreviaturas → nombre completo normalizado
         $dayAbbrevMap = [
-            'lun' => 'lunes', 'mar' => 'martes', 'mie' => 'miercoles', 'mié' => 'miercoles',
-            'jue' => 'jueves', 'vie' => 'viernes', 'sab' => 'sabado', 'sáb' => 'sabado',
+            'lun' => 'lunes',
+            'mar' => 'martes',
+            'mie' => 'miercoles',
+            'mié' => 'miercoles',
+            'jue' => 'jueves',
+            'vie' => 'viernes',
+            'sab' => 'sabado',
+            'sáb' => 'sabado',
             'dom' => 'domingo',
         ];
         $workingDays = $barber->working_days ?? null;
@@ -164,40 +170,40 @@ class BookingController extends Controller
                     if ($dayKey !== null) {
                         $dayData = $complexSchedule[$dayKey];
                         if ($dayData === false || $dayData === null) {
-                            $isAvailable     = false;
+                            $isAvailable = false;
                             $isOutOfSchedule = true; // day off
                         } elseif (is_array($dayData)) {
                             $startTimeStr = $slotStart->format('H:i');
                             // Si el horario de inicio está explícitamente en false o no está configurado
                             if (!isset($dayData[$startTimeStr]) || !$dayData[$startTimeStr]) {
-                                $isAvailable     = false;
+                                $isAvailable = false;
                                 $isOutOfSchedule = true;
                             }
                         }
                     } else {
                         // Día no está en el complex_schedule → día libre
-                        $isAvailable     = false;
+                        $isAvailable = false;
                         $isOutOfSchedule = true;
                     }
-                // 2b. Si no tiene complex_schedule, verificar working_days
+                    // 2b. Si no tiene complex_schedule, verificar working_days
                 } elseif ($isDayOff) {
-                    $isAvailable     = false;
+                    $isAvailable = false;
                     $isOutOfSchedule = true;
                 } else {
                     // Fallback: start_time / end_time / lunch
                     if ($barber->start_time && $barber->end_time) {
                         $barberStart = Carbon::parse($date . ' ' . $barber->start_time);
-                        $barberEnd   = Carbon::parse($date . ' ' . $barber->end_time);
+                        $barberEnd = Carbon::parse($date . ' ' . $barber->end_time);
                         if ($slotStart->lt($barberStart) || $slotEnd->gt($barberEnd)) {
-                            $isAvailable     = false;
+                            $isAvailable = false;
                             $isOutOfSchedule = true;
                         }
                     }
                     if ($isAvailable && $barber->lunch_start_time && $barber->lunch_end_time) {
                         $lunchStart = Carbon::parse($date . ' ' . $barber->lunch_start_time);
-                        $lunchEnd   = Carbon::parse($date . ' ' . $barber->lunch_end_time);
+                        $lunchEnd = Carbon::parse($date . ' ' . $barber->lunch_end_time);
                         if ($slotStart->lt($lunchEnd) && $slotEnd->gt($lunchStart)) {
-                            $isAvailable     = false;
+                            $isAvailable = false;
                             $isOutOfSchedule = true;
                         }
                     }
@@ -266,7 +272,21 @@ class BookingController extends Controller
     {
         $validated = $request->validate([
             'customer_name' => 'required|string|max:255',
-            'customer_ci' => 'required|string|max:50',
+            'customer_ci' => [
+                'required',
+                'string',
+                'max:20',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $digits = preg_replace('/[\.\s\-]/', '', (string) $value);
+                    if (!preg_match('/^\d{6,8}$/', $digits)) {
+                        $fail('El número de CI debe tener entre 6 y 8 dígitos numéricos.');
+                        return;
+                    }
+                    if (preg_match('/^(\d)\1+$/', $digits) || in_array($digits, ['123456', '1234567', '12345678', '654321', '7654321', '87654321'], true)) {
+                        $fail('Por favor ingresá un número de CI válido.');
+                    }
+                },
+            ],
             'customer_phone' => 'nullable|string|max:50',
             'barber_id' => 'required|exists:barbers,id',
             'service_id' => 'required|exists:services,id',

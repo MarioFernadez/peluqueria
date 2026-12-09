@@ -54,7 +54,7 @@ class BookingConflictTest extends TestCase
         // Primer turno: debe crearse exitosamente
         $res1 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Juan Perez',
-            'customer_ci'      => '1111111',
+            'customer_ci'      => '4111112',
             'customer_phone'   => '0981111111',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
@@ -66,14 +66,14 @@ class BookingConflictTest extends TestCase
         $res1->assertJson(['success' => true]);
         $this->assertDatabaseHas('appointments', [
             'customer_name'    => 'Juan Perez',
-            'customer_ci'      => '1111111',
+            'customer_ci'      => '4111112',
             'appointment_time' => $time,
         ]);
 
         // Segundo turno: mismo barbero, misma fecha, misma hora -> DEBE FALLAR con 409
         $res2 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Pedro Gomez',
-            'customer_ci'      => '2222222',
+            'customer_ci'      => '4222223',
             'customer_phone'   => '0982222222',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,
@@ -95,7 +95,7 @@ class BookingConflictTest extends TestCase
         // Reservar un servicio de 60 minutos a las 14:00 (ocupa de 14:00 a 15:00)
         $res1 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Carlos Lopez',
-            'customer_ci'      => '3333333',
+            'customer_ci'      => '4333334',
             'customer_phone'   => '0983333333',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service60->id,
@@ -108,7 +108,7 @@ class BookingConflictTest extends TestCase
         // Intentar reservar un servicio de 30 minutos a las 14:30 (dentro del rango 14:00-15:00) -> DEBE RECHAZARSE
         $res2 = $this->postJson('/api/booking/store', [
             'customer_name'    => 'Maria Ramos',
-            'customer_ci'      => '4444444',
+            'customer_ci'      => '4444445',
             'customer_phone'   => '0984444444',
             'barber_id'        => $this->barber->id,
             'service_id'       => $this->service30->id,

@@ -126,6 +126,16 @@ class BookingFlowTest extends TestCase
         ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['customer_name']);
+
+        // Con CI inválido (1 dígito, repetidos, secuencia o letras)
+        foreach (['1', '12345', '1111111', '1234567', 'abcdefg'] as $invalidCi) {
+            $this->postJson('/api/booking/store', array_merge($baseData, [
+                'customer_name' => 'Carlos Cliente',
+                'customer_ci'   => $invalidCi,
+            ]))
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['customer_ci']);
+        }
     }
 
     public function test_can_cancel_a_booking(): void
